@@ -3,6 +3,19 @@
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  
+  /* Go Shop Brand Colors */
+  --primary-mustard: #FFDB5A;
+  --primary-honey: #FFBD59;
+  --primary-sunset: #FFCA7D;
+  --neutral-white: #FFFEFE;
+  --neutral-latte: #FEF4DF;
+  
+  /* Semantic Colors */
+  --success: #10b981;
+  --warning: #f59e0b;
+  --error: #ef4444;
+  --info: #3b82f6;
 }
 
 @theme inline {
@@ -10,6 +23,18 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  
+  /* Custom Brand Colors */
+  --color-primary: var(--primary-mustard);
+  --color-primary-hover: var(--primary-honey);
+  --color-accent: var(--primary-sunset);
+  --color-neutral: var(--neutral-latte);
+  
+  /* Extended Color Palette */
+  --color-yellow-400: var(--primary-mustard);
+  --color-yellow-500: var(--primary-honey);
+  --color-yellow-300: var(--primary-sunset);
+  --color-yellow-50: var(--neutral-latte);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -22,5 +47,43 @@
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), Arial, Helvetica, sans-serif;
+}
+
+/* Custom utility classes */
+.bg-brand-primary {
+  background-color: var(--primary-mustard);
+}
+
+.bg-brand-honey {
+  background-color: var(--primary-honey);
+}
+
+.bg-brand-sunset {
+  background-color: var(--primary-sunset);
+}
+
+.bg-brand-neutral {
+  background-color: var(--neutral-latte);
+}
+
+.text-brand-primary {
+  color: var(--primary-mustard);
+}
+
+.border-brand-primary {
+  border-color: var(--primary-mustard);
+}
+
+.hover\:bg-brand-honey:hover {
+  background-color: var(--primary-honey);
+}
+
+/* Gradient backgrounds */
+.bg-brand-gradient {
+  background: linear-gradient(135deg, var(--primary-mustard) 0%, var(--primary-honey) 50%, var(--primary-sunset) 100%);
+}
+
+.bg-brand-gradient-soft {
+  background: linear-gradient(135deg, var(--neutral-latte) 0%, var(--primary-sunset) 100%);
 }
