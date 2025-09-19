@@ -259,59 +259,6 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Footer */}
-      <footer className="bg-gray-800 text-white py-12 mt-16">
-        <div className="container mx-auto px-4">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-            <div>
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 bg-brand-gradient rounded-lg flex items-center justify-center">
-                  <div className="text-white text-xl">🛍️</div>
-                </div>
-                <div>
-                  <h3 className="text-xl font-bold">go shop</h3>
-                  <p className="text-sm text-gray-400">Your happy marketplace</p>
-                </div>
-              </div>
-              <p className="text-gray-400 mb-4">
-                Subscribe to our news letter to get latest updates!
-              </p>
-              <div className="flex gap-2">
-                <input 
-                  type="email" 
-                  placeholder="Your Email Address" 
-                  className="flex-1 px-3 py-2 bg-gray-700 text-white rounded-lg text-sm"
-                />
-                <button className="bg-brand-gradient px-4 py-2 rounded-lg text-sm font-medium">
-                  Subscribe
-                </button>
-              </div>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-4">Become a Store Owner</h4>
-              <ul className="space-y-2 text-gray-400 text-sm">
-                <li><Link href="/seller/register" className="hover:text-yellow-400">Become a Delivery Man</Link></li>
-                <li><Link href="/help" className="hover:text-yellow-400">Help & Support</Link></li>
-                <li><Link href="/privacy" className="hover:text-yellow-400">Privacy Policy</Link></li>
-                <li><Link href="/terms" className="hover:text-yellow-400">Terms & Conditions</Link></li>
-              </ul>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-4">Send us Mail</h4>
-              <p className="text-gray-400 text-sm mb-2">help@goshop.com</p>
-              <h4 className="font-semibold mb-2 mt-4">Contact Us</h4>
-              <p className="text-gray-400 text-sm">+971 234 4556</p>
-            </div>
-            <div>
-              <h4 className="font-semibold mb-4">Find us Here</h4>
-              <p className="text-gray-400 text-sm">Suite 1A, 3F, 37, Amenity Center, Al Hamra, Ras Al Khaimah – UAE</p>
-            </div>
-          </div>
-          <div className="border-t border-gray-700 mt-8 pt-8 text-center text-gray-400 text-sm">
-            <p>&copy; 2025 - Project by One-Biz</p>
-          </div>
-        </div>
-      </footer>
     </div>
   );
 }
