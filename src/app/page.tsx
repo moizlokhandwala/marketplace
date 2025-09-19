@@ -164,6 +164,56 @@ export default function Home() {
             </div>
           </section>
 
+          {/* Featured Products */}
+          <section className="py-16 -mx-4 bg-white">
+            <div className="container mx-auto px-4">
+              <div className="flex items-center justify-between mb-12">
+                <div>
+                  <h2 className="text-3xl font-bold text-gray-800 mb-2">Featured Products</h2>
+                  <p className="text-gray-600">Handpicked products just for you</p>
+                </div>
+                <Link href="/products" className="text-yellow-600 hover:text-yellow-700 font-semibold bg-yellow-50 px-4 py-2 rounded-lg hover:bg-yellow-100 transition-colors">View All</Link>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+                {featuredProducts.map((product) => (
+                  <Link key={product.id} href={`/products/${product.id}`} className="group">
+                    <div className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all border border-gray-100 group-hover:border-yellow-200">
+                      <div className="relative aspect-square">
+                        <Image 
+                          src={product.images[0]} 
+                          alt={product.title} 
+                          fill 
+                          className="object-cover group-hover:scale-105 transition-transform duration-300"
+                        />
+                        <div className="absolute top-3 right-3 bg-yellow-500 text-white text-xs px-2 py-1 rounded-full font-medium">
+                          🔥 Featured
+                        </div>
+                      </div>
+                      <div className="p-6">
+                        <div className="mb-2">
+                          <span className="bg-gray-100 text-gray-600 text-xs font-medium px-2 py-1 rounded-full capitalize">
+                            {product.category}
+                          </span>
+                        </div>
+                        <h3 className="font-bold text-gray-800 text-lg mb-2 line-clamp-2 group-hover:text-yellow-600 transition-colors">{product.title}</h3>
+                        <p className="text-gray-600 text-sm mb-4 line-clamp-2">{product.description}</p>
+                        <div className="flex items-center justify-between">
+                          <div className="flex flex-col">
+                            <span className="text-2xl font-bold text-gray-900">{formatCurrency(product.price)}</span>
+                            <span className="text-sm text-gray-500 line-through">{formatCurrency(product.price * 1.2)}</span>
+                          </div>
+                          <button className="bg-yellow-50 hover:bg-yellow-100 text-yellow-700 px-4 py-2 rounded-lg text-sm font-medium transition-colors group-hover:bg-yellow-500 group-hover:text-white">
+                            View Details
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          </section>
+
           {/* Popular Stores */}
           <section className="py-16 -mx-4 bg-white">
             <div className="container mx-auto px-4">
