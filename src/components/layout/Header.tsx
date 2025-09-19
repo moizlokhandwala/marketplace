@@ -1,13 +1,24 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 export default function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
   const pathname = usePathname();
+
+  useEffect(() => {
+    const handleScroll = () => {
+      const scrollTop = window.scrollY;
+      setIsScrolled(scrollTop > 10);
+    };
+
+    window.addEventListener('scroll', handleScroll);
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, []);
 
   const isActive = (path: string) => {
     if (path === "/" && pathname === "/") return true;
@@ -50,8 +61,14 @@ export default function Header() {
       </div>
 
       {/* Main Header */}
-      <header className="bg-white shadow-sm border-b border-yellow-100 sticky top-0 z-50">
-        <div className="container mx-auto px-4 py-4">
+      <header className={`sticky top-0 z-50 transition-all duration-300 ${
+        isScrolled 
+          ? 'bg-white/95 backdrop-blur-md shadow-lg border-b border-yellow-200' 
+          : 'bg-white shadow-sm border-b border-yellow-100'
+      }`}>
+        <div className={`container mx-auto px-4 transition-all duration-300 ${
+          isScrolled ? 'py-3' : 'py-4'
+        }`}>
           <div className="flex items-center justify-between">
             {/* Logo */}
             <Link href="/" className="flex items-center gap-3">
@@ -140,7 +157,7 @@ export default function Header() {
 
         {/* Mobile Menu */}
         {isMobileMenuOpen && (
-          <div className="md:hidden bg-white border-t border-yellow-100">
+          <div className="md:hidden bg-white/95 backdrop-blur-md border-t border-yellow-100 shadow-lg">
             <div className="container mx-auto px-4 py-4">
               {/* Mobile Search */}
               <div className="mb-4">

@@ -4,16 +4,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { getMockProductById, mockUsers, mockReviews, mockProducts } from "@/lib/mock-data";
 import { formatCurrency } from "@/lib/utils";
-import ProductImageGallery from "@/components/ui/ProductImageGallery";
+import { ProductImageGallery } from "@/components/ui";
 
 interface ProductPageProps {
-  params: {
+  params: Promise<{
     id: string;
-  };
+  }>;
 }
 
 export async function generateMetadata({ params }: ProductPageProps): Promise<Metadata> {
-  const product = getMockProductById(params.id);
+  const { id } = await params;
+  const product = getMockProductById(id);
   return {
     title: product ? `${product.title} | Marketplace` : "Product Not Found",
     description: product?.description || "Product details and information",
@@ -21,7 +22,8 @@ export async function generateMetadata({ params }: ProductPageProps): Promise<Me
 }
 
 export default async function ProductPage({ params }: ProductPageProps) {
-  const product = getMockProductById(params.id);
+  const { id } = await params;
+  const product = getMockProductById(id);
   
   if (!product) {
     notFound();

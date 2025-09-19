@@ -2,14 +2,12 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getMockProductsByCategory, mockCategories } from "@/lib/mock-data";
-import CategoryFilters from "@/components/ui/CategoryFilters";
-import ProductGrid from "@/components/ui/ProductGrid";
-import SortDropdown from "@/components/ui/SortDropdown";
+import { CategoryFilters, ProductGrid, SortDropdown } from "@/components/ui";
 
 interface CategoryPageProps {
-  params: {
+  params: Promise<{
     category: string;
-  };
+  }>;
   searchParams: {
     sort?: string;
     priceMin?: string;
@@ -20,7 +18,8 @@ interface CategoryPageProps {
 }
 
 export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
-  const categoryName = params.category.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+  const { category } = await params;
+  const categoryName = category.replace(/-/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase());
   return {
     title: `${categoryName} | Go Shop Marketplace`,
     description: `Browse ${categoryName.toLowerCase()} products from trusted sellers across the UAE`,
@@ -28,7 +27,7 @@ export async function generateMetadata({ params }: CategoryPageProps): Promise<M
 }
 
 export default async function CategoryPage({ params, searchParams }: CategoryPageProps) {
-  const categorySlug = params.category;
+  const { category: categorySlug } = await params;
   const categoryName = categorySlug.replace(/-/g, ' ');
   
   // Find category info
