@@ -1,14 +1,28 @@
 "use client";
 
+import { useState } from "react";
+import Image from "next/image";
+import Link from "next/link";
 import { useAuth } from "@/contexts/AuthContext";
 import ProtectedRoute from "@/components/auth/ProtectedRoute";
+import { getUserProfile, getUserOrders, getUserAddresses, getOrderStatusColor, getOrderStatusIcon } from "@/lib/mock-user-data";
+import { formatCurrency } from "@/lib/utils";
 
 function DashboardContent() {
   const { user } = useAuth();
+  const [activeTab, setActiveTab] = useState('overview');
+  
+  // Get user data
+  const userProfile = getUserProfile(user?.id || 'user-1');
+  const userOrders = getUserOrders(user?.id || 'user-1');
+  const userAddresses = getUserAddresses(user?.id || 'user-1');
+  
+  const recentOrders = userOrders.slice(0, 3);
 
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="container mx-auto px-4 py-8">
+        {/* Header */}
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-gray-900 mb-2">
             Welcome back, {user?.name}! 👋
@@ -16,6 +30,34 @@ function DashboardContent() {
           <p className="text-gray-600">
             Here's what's happening with your marketplace account today.
           </p>
+        </div>
+        
+        {/* Navigation Tabs */}
+        <div className="mb-8">
+          <div className="border-b border-gray-200">
+            <nav className="-mb-px flex space-x-8">
+              {[
+                { id: 'overview', name: 'Overview', icon: '📊' },
+                { id: 'orders', name: 'Orders', icon: '📦' },
+                { id: 'profile', name: 'Profile', icon: '👤' },
+                { id: 'addresses', name: 'Addresses', icon: '📍' },
+                { id: 'settings', name: 'Settings', icon: '⚙️' },
+              ].map((tab) => (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`flex items-center gap-2 py-2 px-1 border-b-2 font-medium text-sm ${
+                    activeTab === tab.id
+                      ? 'border-yellow-500 text-yellow-600'
+                      : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+                  }`}
+                >
+                  <span>{tab.icon}</span>
+                  {tab.name}
+                </button>
+              ))}
+            </nav>
+          </div>
         </div>
         
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">

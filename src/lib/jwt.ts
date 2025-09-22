@@ -71,17 +71,21 @@ export const tokenStorage = {
     return localStorage.getItem('auth_token');
   },
 
-  // Set token in localStorage
+  // Set token in localStorage and cookies
   setToken: (token: string): void => {
     if (typeof window === 'undefined') return;
     localStorage.setItem('auth_token', token);
+    // Also set as cookie for middleware compatibility
+    document.cookie = `auth_token=${token}; path=/; max-age=${24 * 60 * 60}; SameSite=Lax`;
   },
 
-  // Remove token from localStorage
+  // Remove token from localStorage and cookies
   removeToken: (): void => {
     if (typeof window === 'undefined') return;
     localStorage.removeItem('auth_token');
     localStorage.removeItem('refresh_token');
+    // Also clear cookies
+    document.cookie = 'auth_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT';
   },
 
   // Get refresh token
@@ -244,7 +248,7 @@ export const mockAuth = {
       avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(userData.name)}&background=f59e0b&color=fff`,
       role: "customer",
       emailVerified: false,
-      phone: userData.phone,
+      phone: userData.phone || '',
       createdAt: new Date(),
       updatedAt: new Date(),
     };

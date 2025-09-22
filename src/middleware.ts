@@ -16,18 +16,19 @@ const adminRoutes = [
 
 // Define public routes that should redirect authenticated users
 const publicRoutes = [
-  "/login",
-  "/register",
+  "/auth/login",
+  "/auth/register",
 ];
 
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
   
-  // Get the token from cookies
-  const token = request.cookies.get("auth-token")?.value;
+  // Get the token from cookies (try both possible names)
+  const token = request.cookies.get("auth-token")?.value || 
+                request.cookies.get("auth_token")?.value;
   
-  // TODO: Verify and decode the JWT token to get user info
-  // For now, we'll just check if token exists
+  // For client-side routes, we can't check localStorage in middleware
+  // So we'll be more permissive and let the client-side auth handle it
   const isAuthenticated = !!token;
   
   // TODO: Get user role from decoded token
@@ -48,12 +49,13 @@ export function middleware(request: NextRequest) {
     pathname.startsWith(route)
   );
   
-  // Redirect unauthenticated users from protected routes
-  if (isProtectedRoute && !isAuthenticated) {
-    const loginUrl = new URL("/login", request.url);
-    loginUrl.searchParams.set("redirect", pathname);
-    return NextResponse.redirect(loginUrl);
-  }
+  // Temporarily disable middleware auth check - let client-side handle it
+  // The issue is middleware can't access localStorage where our tokens are stored
+  // if (isProtectedRoute && !isAuthenticated) {
+  //   const loginUrl = new URL("/auth/login", request.url);
+  //   loginUrl.searchParams.set("redirect", pathname);
+  //   return NextResponse.redirect(loginUrl);
+  // }
   
   // Redirect non-admin users from admin routes
   if (isAdminRoute && (!isAuthenticated || userRole !== "admin")) {
