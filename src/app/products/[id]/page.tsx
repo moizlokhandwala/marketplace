@@ -2,9 +2,10 @@ import { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import { getMockProductById, mockUsers, mockReviews, mockProducts } from "@/lib/mock-data";
+import { getMockProductById, mockUsers, mockProducts } from "@/lib/mock-data";
 import { formatCurrency } from "@/lib/utils";
 import { ProductImageGallery } from "@/components/ui";
+import AddToCartButton from "@/components/cart/AddToCartButton";
 
 interface ProductPageProps {
   params: Promise<{
@@ -30,12 +31,32 @@ export default async function ProductPage({ params }: ProductPageProps) {
   }
 
   const seller = mockUsers.find(user => user.id === product.sellerId);
-  const productReviews = mockReviews.filter(review => review.productId === product.id);
+  
+  // Mock reviews data for this product
+  const productReviews = [
+    {
+      id: "review-1",
+      productId: product.id,
+      userId: "user-1",
+      rating: 5,
+      comment: "Excellent product! Highly recommended.",
+      createdAt: new Date("2024-01-25"),
+    },
+    {
+      id: "review-2", 
+      productId: product.id,
+      userId: "user-3",
+      rating: 4,
+      comment: "Good quality, fast delivery.",
+      createdAt: new Date("2024-01-22"),
+    }
+  ];
+  
   const averageRating = productReviews.length > 0 
     ? productReviews.reduce((sum, review) => sum + review.rating, 0) / productReviews.length 
     : 0;
-  
-  // Get related products from the same category
+
+  // Get related products (same category, different product)
   const relatedProducts = mockProducts
     .filter(p => p.category === product.category && p.id !== product.id)
     .slice(0, 4);
@@ -104,6 +125,48 @@ export default async function ProductPage({ params }: ProductPageProps) {
                 <span className="bg-red-100 text-red-800 text-sm font-medium px-2.5 py-0.5 rounded-full">
                   17% OFF
                 </span>
+              </div>
+
+              {/* Add to Cart */}
+              <div className="mb-6">
+                <AddToCartButton
+                  product={{
+                    id: product.id,
+                    name: product.title,
+                    price: product.price,
+                    originalPrice: product.price * 1.2,
+                    image: product.images[0],
+                    inStock: product.status === 'active',
+                    maxQuantity: 10, // Default max quantity
+                    seller: {
+                      id: product.sellerId,
+                      name: seller?.name || "Unknown Seller",
+                    },
+                  }}
+                  showQuantitySelector={true}
+                  size="lg"
+                />
+              </div>
+
+              {/* Stock Status */}
+              <div className="mb-6">
+                {product.status === 'active' ? (
+                  <div className="flex items-center gap-2 text-green-600">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span className="font-medium">In Stock</span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-2 text-red-600">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                    <span className="font-medium">
+                      {product.status === 'sold' ? 'Sold Out' : 'Not Available'}
+                    </span>
+                  </div>
+                )}
               </div>
             </div>
 
@@ -191,20 +254,31 @@ export default async function ProductPage({ params }: ProductPageProps) {
             <h2 className="text-2xl font-bold text-gray-900 mb-6">Customer Reviews</h2>
             {productReviews.length > 0 ? (
               <div className="space-y-6">
-                {productReviews.map((review) => (
-                  <div key={review.id} className="border-b border-gray-200 pb-6 last:border-b-0">
-                    <div className="flex items-start gap-4">
-                      <div className="w-12 h-12 relative rounded-full overflow-hidden">
-                        <Image
-                          src={review.user.avatar}
-                          alt={review.user.name}
-                          fill
-                          className="object-cover"
-                        />
+                {productReviews.map((review) => {
+                  const reviewUser = mockUsers.find(u => u.id === review.userId);
+                  return (
+                    <div key={review.id} className="flex gap-4 p-6 bg-gray-50 rounded-xl">
+                      <div className="flex-shrink-0">
+                        <div className="w-12 h-12 relative rounded-full overflow-hidden">
+                          {reviewUser?.avatar ? (
+                            <Image
+                              src={reviewUser.avatar}
+                              alt={reviewUser.name}
+                              fill
+                              className="object-cover"
+                            />
+                          ) : (
+                            <div className="w-12 h-12 bg-gray-300 rounded-full flex items-center justify-center">
+                              <span className="text-gray-600 text-sm font-medium">
+                                {reviewUser?.name?.charAt(0) || 'U'}
+                              </span>
+                            </div>
+                          )}
+                        </div>
                       </div>
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-2">
-                          <h4 className="font-semibold text-gray-900">{review.user.name}</h4>
+                          <h4 className="font-semibold text-gray-900">{reviewUser?.name || 'Anonymous'}</h4>
                           <div className="flex text-yellow-400">
                             {Array.from({ length: 5 }).map((_, i) => (
                               <span key={i} className="text-sm">{i < review.rating ? "★" : "☆"}</span>
@@ -215,8 +289,8 @@ export default async function ProductPage({ params }: ProductPageProps) {
                         <p className="text-sm text-gray-500">{review.createdAt.toLocaleDateString()}</p>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             ) : (
               <div className="text-center py-12">
