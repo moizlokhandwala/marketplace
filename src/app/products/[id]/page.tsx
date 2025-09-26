@@ -6,6 +6,7 @@ import { getMockProductById, mockUsers, mockProducts } from "@/lib/mock-data";
 import { formatCurrency } from "@/lib/utils";
 import { ProductImageGallery } from "@/components/ui";
 import AddToCartButton from "@/components/cart/AddToCartButton";
+import WishlistButton from "@/components/wishlist/WishlistButton";
 
 interface ProductPageProps {
   params: Promise<{
@@ -237,12 +238,11 @@ export default async function ProductPage({ params }: ProductPageProps) {
                   </button>
                 </div>
                 
-                <button className="w-full border-2 border-gray-300 hover:border-yellow-400 text-gray-700 py-3 px-6 rounded-xl font-medium transition-colors flex items-center justify-center gap-2">
-                  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
-                  </svg>
-                  Add to Wishlist
-                </button>
+                <WishlistButton 
+                  productId={product.id}
+                  variant="text"
+                  className="w-full border-2 border-gray-300 hover:border-red-400 text-gray-700 py-3 px-6 rounded-xl font-medium transition-colors"
+                />
               </div>
             </div>
           </div>

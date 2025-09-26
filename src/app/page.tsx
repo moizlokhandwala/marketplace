@@ -47,10 +47,10 @@ export default function Home() {
                   <Link key={index} href={`/categories/${category.name.toLowerCase().replace(/[^a-z0-9]/g, '-')}`} className="group">
                     <div className="text-center">
                       <div className="relative mb-3 rounded-2xl overflow-hidden aspect-square bg-white shadow-sm group-hover:shadow-lg transition-all border border-yellow-100 group-hover:border-yellow-200">
-                        <Image 
-                          src={category.image} 
-                          alt={category.name} 
-                          fill 
+                        <Image
+                          src={category.image}
+                          alt={category.name}
+                          fill
                           className="object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity"></div>
@@ -86,10 +86,10 @@ export default function Home() {
                   <Link key={product.id} href={`/products/${product.id}`} className="group">
                     <div className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all border border-gray-100 group-hover:border-yellow-200">
                       <div className="relative aspect-square">
-                        <Image 
-                          src={product.images[0]} 
-                          alt={product.title} 
-                          fill 
+                        <Image
+                          src={product.images[0]}
+                          alt={product.title}
+                          fill
                           className="object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                         <div className="absolute top-3 right-3 bg-yellow-500 text-white text-xs px-2 py-1 rounded-full font-medium">
@@ -136,10 +136,10 @@ export default function Home() {
                   <Link key={store.id} href={`/stores/${store.id}`} className="group">
                     <div className="bg-white rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all border border-yellow-100 group-hover:border-yellow-200 relative">
                       <div className="relative h-40">
-                        <Image 
-                          src={store.image} 
-                          alt={store.name} 
-                          fill 
+                        <Image
+                          src={store.image}
+                          alt={store.name}
+                          fill
                           className="object-cover group-hover:scale-105 transition-transform duration-300"
                         />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/30 to-transparent"></div>
@@ -157,11 +157,11 @@ export default function Home() {
                       <div className="p-6">
                         <div className="flex items-start gap-4 mb-4">
                           <div className="w-12 h-12 rounded-full overflow-hidden flex-shrink-0 border-2 border-yellow-200 shadow-sm">
-                            <Image 
-                              src={store.logo} 
-                              alt={`${store.name} logo`} 
-                              width={48} 
-                              height={48} 
+                            <Image
+                              src={store.logo}
+                              alt={`${store.name} logo`}
+                              width={48}
+                              height={48}
                               className="object-cover"
                             />
                           </div>
@@ -205,11 +205,11 @@ export default function Home() {
                 <Link key={`sidebar-${store.id}`} href={`/stores/${store.id}`} className="block">
                   <div className="flex items-center gap-4 p-4 rounded-xl hover:bg-yellow-50 transition-colors border border-transparent hover:border-yellow-200 relative">
                     <div className="w-12 h-12 rounded-full overflow-hidden border-2 border-yellow-100 relative">
-                      <Image 
-                        src={store.logo} 
-                        alt={`${store.name} logo`} 
-                        width={48} 
-                        height={48} 
+                      <Image
+                        src={store.logo}
+                        alt={`${store.name} logo`}
+                        width={48}
+                        height={48}
                         className="object-cover"
                       />
                       {store.verified && (
@@ -234,7 +234,7 @@ export default function Home() {
               ))}
             </div>
           </div>
-          
+
           {/* Quick Stats Widget */}
           <div className="bg-gradient-to-br from-yellow-50 to-yellow-100 rounded-2xl p-6 shadow-sm border border-yellow-200">
             <h4 className="font-bold text-gray-800 mb-4 flex items-center gap-2">

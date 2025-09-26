@@ -1,182 +1,249 @@
-import { Metadata } from "next";
-import { notFound } from "next/navigation";
+"use client";
+
+import { useState, useEffect } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { getMockProductsByCategory, mockCategories } from "@/lib/mock-data";
-import { CategoryFilters, ProductGrid, SortDropdown } from "@/components/ui";
+import Image from "next/image";
+import { searchProducts, getFilterOptions } from "@/lib/search";
+import { SearchFilters, SearchResult } from "@/types/search";
+import { formatCurrency } from "@/lib/utils";
 
 interface CategoryPageProps {
-  params: Promise<{
+  params: {
     category: string;
-  }>;
-  searchParams: {
-    sort?: string;
-    priceMin?: string;
-    priceMax?: string;
-    rating?: string;
-    page?: string;
   };
 }
 
-export async function generateMetadata({ params }: CategoryPageProps): Promise<Metadata> {
-  const { category } = await params;
-  const categoryName = category.replace(/-/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase());
-  return {
-    title: `${categoryName} | Go Shop Marketplace`,
-    description: `Browse ${categoryName.toLowerCase()} products from trusted sellers across the UAE`,
-  };
-}
-
-export default async function CategoryPage({ params, searchParams }: CategoryPageProps) {
-  const { category: categorySlug } = await params;
-  const categoryName = categorySlug.replace(/-/g, ' ');
+export default function CategoryPage({ params }: CategoryPageProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const { category: categorySlug } = params;
   
-  // Find category info
-  const category = mockCategories.find(cat => 
-    cat.name.toLowerCase().replace(/[^a-z0-9]/g, '-') === categorySlug ||
-    cat.id === categoryName
-  );
+  const [searchResult, setSearchResult] = useState<SearchResult | null>(null);
+  const [filters, setFilters] = useState<SearchFilters>({});
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Map category names to mock data categories
+  // Map category slugs to our search categories
   const categoryMapping: Record<string, string> = {
-    'men-s-fashion': 'clothing',
-    'women-s-fashion': 'clothing',
-    'kids-baby-maternity': 'clothing',
+    'electronics': 'electronics',
+    'fashion': 'fashion', 
+    'home': 'home',
+    'sports': 'sports',
+    'men-s-fashion': 'fashion',
+    'women-s-fashion': 'fashion',
+    'kids-baby-maternity': 'fashion',
     'healthcare': 'home',
-    'beauty-care': 'accessories',
+    'beauty-care': 'fashion',
     'pet-supplies': 'home',
     'home-furniture': 'home',
     'sports-outdoor': 'sports',
-    'jewelry-watches': 'accessories',
-    'travel-luggage': 'accessories',
-    'electronics': 'electronics',
-    'books-media': 'accessories'
+    'jewelry-watches': 'fashion',
+    'travel-luggage': 'fashion',
+    'books-media': 'fashion'
   };
 
-  // Get products for this category
-  const mappedCategory = categoryMapping[categorySlug] || categoryName || categorySlug;
-  let products = getMockProductsByCategory(mappedCategory);
-  
-  // If still no products found, get all products as fallback
-  if (products.length === 0) {
-    products = getMockProductsByCategory('electronics').concat(
-      getMockProductsByCategory('clothing'),
-      getMockProductsByCategory('home'),
-      getMockProductsByCategory('sports'),
-      getMockProductsByCategory('accessories')
-    ).slice(0, 12); // Limit to 12 products for demo
+  const mappedCategory = categoryMapping[categorySlug] || categorySlug;
+  const categoryDisplayName = categorySlug.replace(/-/g, ' ').replace(/\b\w/g, (l: string) => l.toUpperCase());
+
+  // Initialize filters from URL params
+  useEffect(() => {
+    const initialFilters: SearchFilters = {
+      category: mappedCategory,
+      sortBy: (searchParams.get('sortBy') as any) || 'relevance',
+      page: searchParams.get('page') ? Number(searchParams.get('page')) : 1,
+      limit: 12,
+    };
+    
+    setFilters(initialFilters);
+    performSearch(initialFilters);
+  }, [searchParams, mappedCategory]);
+
+  // Perform search
+  const performSearch = (searchFilters: SearchFilters) => {
+    setIsLoading(true);
+    try {
+      const result = searchProducts(searchFilters);
+      setSearchResult(result);
+    } catch (error) {
+      console.error('Search error:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Handle filter change
+  const handleFilterChange = (key: keyof SearchFilters, value: any) => {
+    const newFilters = { ...filters, [key]: value, page: 1 };
+    setFilters(newFilters);
+    
+    // Update URL
+    const params = new URLSearchParams();
+    if (newFilters.sortBy && newFilters.sortBy !== 'relevance') params.set('sortBy', newFilters.sortBy);
+    if (newFilters.page && newFilters.page > 1) params.set('page', newFilters.page.toString());
+    
+    router.push(`/categories/${categorySlug}?${params.toString()}`);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+        <div className="text-center">
+          <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-yellow-500 mx-auto mb-4"></div>
+          <p className="text-gray-600">Loading products...</p>
+        </div>
+      </div>
+    );
   }
-
-  // Apply filters
-  const priceMin = searchParams.priceMin ? parseFloat(searchParams.priceMin) : undefined;
-  const priceMax = searchParams.priceMax ? parseFloat(searchParams.priceMax) : undefined;
-  const minRating = searchParams.rating ? parseFloat(searchParams.rating) : undefined;
-  const sortBy = searchParams.sort || 'relevance';
-  const currentPage = parseInt(searchParams.page || '1');
-
-  // Filter products
-  let filteredProducts = products.filter(product => {
-    if (priceMin && product.price < priceMin) return false;
-    if (priceMax && product.price > priceMax) return false;
-    // For rating, we'll simulate it since our mock data doesn't have ratings
-    // Use product ID to generate consistent rating
-    const simulatedRating = 3 + (parseInt(product.id.slice(-1)) % 3);
-    if (minRating && simulatedRating < minRating) return false;
-    return true;
-  });
-
-  // Sort products
-  switch (sortBy) {
-    case 'price-low':
-      filteredProducts.sort((a, b) => a.price - b.price);
-      break;
-    case 'price-high':
-      filteredProducts.sort((a, b) => b.price - a.price);
-      break;
-    case 'newest':
-      filteredProducts.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
-      break;
-    case 'rating':
-      // Simulate rating sort using consistent product-based values
-      filteredProducts.sort((a, b) => {
-        const ratingA = 3 + (parseInt(a.id.slice(-1)) % 3);
-        const ratingB = 3 + (parseInt(b.id.slice(-1)) % 3);
-        return ratingB - ratingA;
-      });
-      break;
-    default:
-      // Keep original order for relevance
-      break;
-  }
-
-  // Pagination
-  const itemsPerPage = 12;
-  const totalPages = Math.ceil(filteredProducts.length / itemsPerPage);
-  const startIndex = (currentPage - 1) * itemsPerPage;
-  const paginatedProducts = filteredProducts.slice(startIndex, startIndex + itemsPerPage);
-
-  const displayName = category?.name || categoryName.replace(/\b\w/g, l => l.toUpperCase());
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Breadcrumb */}
-      <div className="bg-white border-b border-gray-200">
-        <div className="container mx-auto px-4 py-4">
-          <nav className="flex items-center space-x-2 text-sm text-gray-600">
-            <Link href="/" className="hover:text-yellow-600 transition-colors">Home</Link>
-            <span>›</span>
-            <Link href="/categories" className="hover:text-yellow-600 transition-colors">Categories</Link>
-            <span>›</span>
-            <span className="text-gray-800">{displayName}</span>
-          </nav>
-        </div>
-      </div>
+      <div className="container mx-auto px-4 py-8">
+        {/* Breadcrumb */}
+        <nav className="flex items-center gap-2 text-sm text-gray-600 mb-6">
+          <Link href="/" className="hover:text-yellow-600">Home</Link>
+          <span>/</span>
+          <Link href="/categories" className="hover:text-yellow-600">Categories</Link>
+          <span>/</span>
+          <span className="text-gray-900 font-medium">{categoryDisplayName}</span>
+        </nav>
 
-      {/* Page Header */}
-      <div className="bg-white border-b border-gray-200">
-        <div className="container mx-auto px-4 py-6">
-          <div className="flex items-center justify-between">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">{displayName}</h1>
-              <p className="text-gray-600">
-                {filteredProducts.length} {filteredProducts.length === 1 ? 'product' : 'products'} found
-              </p>
-            </div>
-            
-            {/* Sort Dropdown */}
-            <div className="flex items-center gap-4">
-              <label className="text-sm font-medium text-gray-700">Sort by:</label>
-              <SortDropdown category={categorySlug} currentSort={sortBy} />
-            </div>
+        {/* Header */}
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-900 mb-2">{categoryDisplayName}</h1>
+          {searchResult && (
+            <p className="text-gray-600">{searchResult.totalCount} products found</p>
+          )}
+        </div>
+
+        {/* Sort and View Controls */}
+        <div className="flex items-center justify-between mb-6">
+          <div className="flex items-center gap-4">
+            <label className="text-sm font-medium text-gray-700">Sort by:</label>
+            <select
+              value={filters.sortBy}
+              onChange={(e) => handleFilterChange('sortBy', e.target.value)}
+              className="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-yellow-500 focus:border-yellow-500"
+            >
+              <option value="relevance">Relevance</option>
+              <option value="price-low">Price: Low to High</option>
+              <option value="price-high">Price: High to Low</option>
+              <option value="rating">Customer Rating</option>
+              <option value="newest">Newest</option>
+              <option value="bestselling">Best Selling</option>
+            </select>
           </div>
         </div>
-      </div>
 
-      <div className="container mx-auto px-4 py-8">
-        <div className="flex gap-8">
-          {/* Filters Sidebar */}
-          <aside className="w-80 flex-shrink-0">
-            <CategoryFilters 
-              category={categorySlug}
-              currentFilters={{
-                priceMin,
-                priceMax,
-                rating: minRating,
-                sort: sortBy
-              }}
-            />
-          </aside>
+        {/* Products Grid */}
+        {searchResult && searchResult.products.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+            {searchResult.products.map(product => (
+              <div key={product.id} className="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden hover:shadow-lg transition-shadow">
+                <Link href={`/products/${product.id}`} className="block">
+                  <div className="aspect-square relative bg-gray-100">
+                    <Image
+                      src={product.images[0]}
+                      alt={product.name}
+                      fill
+                      className="object-cover hover:scale-105 transition-transform"
+                    />
+                    {product.originalPrice && (
+                      <span className="absolute top-2 left-2 bg-red-500 text-white text-xs px-2 py-1 rounded-full">
+                        Sale
+                      </span>
+                    )}
+                    {!product.inStock && (
+                      <span className="absolute top-2 right-2 bg-gray-500 text-white text-xs px-2 py-1 rounded-full">
+                        Out of Stock
+                      </span>
+                    )}
+                  </div>
+                  
+                  <div className="p-4">
+                    <h3 className="font-semibold text-gray-900 mb-2 line-clamp-2">{product.name}</h3>
+                    <p className="text-sm text-gray-600 mb-2 line-clamp-2">{product.description}</p>
+                    
+                    <div className="flex items-center gap-2 mb-2">
+                      <div className="flex items-center">
+                        <span className="text-yellow-400">{'★'.repeat(Math.floor(product.rating))}</span>
+                        <span className="text-gray-300">{'★'.repeat(5 - Math.floor(product.rating))}</span>
+                      </div>
+                      <span className="text-sm text-gray-500">({product.reviewCount})</span>
+                    </div>
+                    
+                    <div className="flex items-center gap-2 mb-2">
+                      <span className="text-lg font-bold text-gray-900">{formatCurrency(product.price)}</span>
+                      {product.originalPrice && (
+                        <span className="text-sm text-gray-500 line-through">{formatCurrency(product.originalPrice)}</span>
+                      )}
+                    </div>
+                    
+                    <p className="text-sm text-gray-500">by {product.seller.name}</p>
+                    
+                    {product.freeShipping && (
+                      <span className="inline-block mt-2 text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">
+                        Free Shipping
+                      </span>
+                    )}
+                  </div>
+                </Link>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="text-center py-12">
+            <div className="w-24 h-24 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
+              <svg className="w-12 h-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
+              </svg>
+            </div>
+            <h3 className="text-lg font-semibold text-gray-900 mb-2">No products found</h3>
+            <p className="text-gray-600 mb-4">We couldn't find any products in this category.</p>
+            <Link
+              href="/search"
+              className="bg-yellow-500 text-white px-6 py-2 rounded-lg font-medium hover:bg-yellow-600 transition-colors"
+            >
+              Browse All Products
+            </Link>
+          </div>
+        )}
 
-          {/* Products Grid */}
-          <main className="flex-1">
-            <ProductGrid 
-              products={paginatedProducts}
-              totalProducts={filteredProducts.length}
-              currentPage={currentPage}
-              totalPages={totalPages}
-              category={categorySlug}
-            />
-          </main>
-        </div>
+        {/* Pagination */}
+        {searchResult && searchResult.totalPages > 1 && (
+          <div className="mt-8 flex justify-center">
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => handleFilterChange('page', Math.max(1, filters.page! - 1))}
+                disabled={filters.page === 1}
+                className="px-3 py-2 border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+              >
+                Previous
+              </button>
+              
+              {Array.from({ length: searchResult.totalPages }, (_, i) => i + 1).map(page => (
+                <button
+                  key={page}
+                  onClick={() => handleFilterChange('page', page)}
+                  className={`px-3 py-2 border rounded-lg ${
+                    page === filters.page
+                      ? 'bg-yellow-500 text-white border-yellow-500'
+                      : 'border-gray-300 hover:bg-gray-50'
+                  }`}
+                >
+                  {page}
+                </button>
+              ))}
+              
+              <button
+                onClick={() => handleFilterChange('page', Math.min(searchResult.totalPages, filters.page! + 1))}
+                disabled={filters.page === searchResult.totalPages}
+                className="px-3 py-2 border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+              >
+                Next
+              </button>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );

@@ -4,8 +4,10 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useCart } from "@/contexts/CartContext";
+import { useWishlist } from "@/contexts/WishlistContext";
+import SearchBar from "@/components/search/SearchBar";
 
 export default function Header() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -14,6 +16,7 @@ export default function Header() {
   const pathname = usePathname();
   const { user, isAuthenticated, logout } = useAuth();
   const { getItemCount } = useCart();
+  const { getItemCount: getWishlistCount } = useWishlist();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -88,16 +91,7 @@ export default function Header() {
 
             {/* Search Bar */}
             <div className="flex-1 max-w-2xl mx-8 hidden md:block">
-              <div className="relative">
-                <input
-                  type="text"
-                  placeholder="Search products, stores, categories..."
-                  className="w-full px-4 py-3 pl-12 pr-4 rounded-xl border-2 border-yellow-200 focus:border-yellow-400 focus:outline-none bg-white/80 backdrop-blur-sm transition-all"
-                />
-                <svg className="absolute left-4 top-1/2 transform -translate-y-1/2 text-yellow-600 w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-                </svg>
-              </div>
+              <SearchBar placeholder="Search products, stores, categories..." />
             </div>
 
             {/* Main Navigation */}
@@ -131,7 +125,11 @@ export default function Header() {
                 <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
                 </svg>
-                <span className="absolute -top-2 -right-2 bg-yellow-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-medium">3</span>
+                {getWishlistCount() > 0 && (
+                  <span className="absolute -top-2 -right-2 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-medium">
+                    {getWishlistCount()}
+                  </span>
+                )}
               </Link>
 
               {/* Cart */}

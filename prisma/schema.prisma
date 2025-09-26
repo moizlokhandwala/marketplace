@@ -1,0 +1,466 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ================================
+// CORE MODELS
+// ================================
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  username  String?  @unique
+  firstName String?
+  lastName  String?
+  avatar    String?
+  phone     String?
+  
+  // Authentication
+  password     String?
+  emailVerified DateTime?
+  isActive     Boolean @default(true)
+  role         UserRole @default(CUSTOMER)
+  
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  // Relations
+  accounts     Account[]
+  sessions     Session[]
+  addresses    Address[]
+  orders       Order[]
+  reviews      Review[]
+  wishlistItems WishlistItem[]
+  cartItems    CartItem[]
+  
+  // Seller relations (if user becomes seller)
+  sellerProfile SellerProfile?
+  products      Product[]
+  
+  @@map("users")
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+// ================================
+// PRODUCT MODELS
+// ================================
+
+model Category {
+  id          String @id @default(cuid())
+  name        String @unique
+  slug        String @unique
+  description String?
+  image       String?
+  parentId    String?
+  isActive    Boolean @default(true)
+  
+  // Self-referential relation for subcategories
+  parent      Category? @relation("CategoryHierarchy", fields: [parentId], references: [id])
+  children    Category[] @relation("CategoryHierarchy")
+  
+  // Relations
+  products    Product[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("categories")
+}
+
+model Brand {
+  id          String @id @default(cuid())
+  name        String @unique
+  slug        String @unique
+  description String?
+  logo        String?
+  website     String?
+  isActive    Boolean @default(true)
+  
+  // Relations
+  products Product[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("brands")
+}
+
+model Product {
+  id          String @id @default(cuid())
+  name        String
+  slug        String @unique
+  description String?
+  shortDescription String?
+  
+  // Pricing
+  price       Decimal @db.Decimal(10, 2)
+  originalPrice Decimal? @db.Decimal(10, 2)
+  costPrice   Decimal? @db.Decimal(10, 2)
+  
+  // Inventory
+  sku         String? @unique
+  stock       Int @default(0)
+  lowStockThreshold Int @default(5)
+  trackInventory Boolean @default(true)
+  
+  // Product details
+  weight      Decimal? @db.Decimal(8, 2)
+  dimensions  Json? // {length, width, height}
+  
+  // Status
+  isActive    Boolean @default(true)
+  isFeatured  Boolean @default(false)
+  isDigital   Boolean @default(false)
+  
+  // SEO
+  metaTitle       String?
+  metaDescription String?
+  
+  // Relations
+  sellerId    String
+  seller      User @relation(fields: [sellerId], references: [id])
+  
+  categoryId  String
+  category    Category @relation(fields: [categoryId], references: [id])
+  
+  brandId     String?
+  brand       Brand? @relation(fields: [brandId], references: [id])
+  
+  images      ProductImage[]
+  variants    ProductVariant[]
+  reviews     Review[]
+  orderItems  OrderItem[]
+  wishlistItems WishlistItem[]
+  cartItems   CartItem[]
+  
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("products")
+}
+
+model ProductImage {
+  id        String @id @default(cuid())
+  url       String
+  alt       String?
+  position  Int @default(0)
+  
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  
+  @@map("product_images")
+}
+
+model ProductVariant {
+  id        String @id @default(cuid())
+  name      String // e.g., "Size", "Color"
+  value     String // e.g., "Large", "Red"
+  price     Decimal? @db.Decimal(10, 2) // Price adjustment
+  stock     Int @default(0)
+  sku       String?
+  
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  orderItems OrderItem[]
+  cartItems  CartItem[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([productId, name, value])
+  @@map("product_variants")
+}
+
+// ================================
+// ORDER MODELS
+// ================================
+
+model Order {
+  id          String @id @default(cuid())
+  orderNumber String @unique
+  
+  // Customer
+  userId      String
+  user        User @relation(fields: [userId], references: [id])
+  
+  // Pricing
+  subtotal    Decimal @db.Decimal(10, 2)
+  shipping    Decimal @db.Decimal(10, 2) @default(0)
+  tax         Decimal @db.Decimal(10, 2) @default(0)
+  discount    Decimal @db.Decimal(10, 2) @default(0)
+  total       Decimal @db.Decimal(10, 2)
+  
+  // Status
+  status      OrderStatus @default(PENDING)
+  paymentStatus PaymentStatus @default(PENDING)
+  
+  // Addresses
+  shippingAddress Json
+  billingAddress  Json
+  
+  // Payment
+  paymentMethod   String?
+  paymentId       String? // Stripe payment intent ID
+  
+  // Shipping
+  shippingMethod  String?
+  trackingNumber  String?
+  shippedAt       DateTime?
+  deliveredAt     DateTime?
+  
+  // Relations
+  items       OrderItem[]
+  payments    Payment[]
+  
+  // Timestamps
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("orders")
+}
+
+model OrderItem {
+  id        String @id @default(cuid())
+  quantity  Int
+  price     Decimal @db.Decimal(10, 2) // Price at time of order
+  
+  orderId   String
+  order     Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  
+  productId String
+  product   Product @relation(fields: [productId], references: [id])
+  
+  variantId String?
+  variant   ProductVariant? @relation(fields: [variantId], references: [id])
+  
+  createdAt DateTime @default(now())
+  
+  @@map("order_items")
+}
+
+model Payment {
+  id            String @id @default(cuid())
+  amount        Decimal @db.Decimal(10, 2)
+  currency      String @default("USD")
+  status        PaymentStatus
+  method        String // "card", "paypal", etc.
+  
+  // Payment provider details
+  providerId    String? // Stripe payment intent ID
+  providerData  Json?   // Additional provider data
+  
+  orderId       String
+  order         Order @relation(fields: [orderId], references: [id])
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("payments")
+}
+
+// ================================
+// CART & WISHLIST MODELS
+// ================================
+
+model CartItem {
+  id        String @id @default(cuid())
+  quantity  Int @default(1)
+  
+  userId    String
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  variantId String?
+  variant   ProductVariant? @relation(fields: [variantId], references: [id])
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([userId, productId, variantId])
+  @@map("cart_items")
+}
+
+model WishlistItem {
+  id        String @id @default(cuid())
+  
+  userId    String
+  user      User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  
+  @@unique([userId, productId])
+  @@map("wishlist_items")
+}
+
+// ================================
+// REVIEW MODELS
+// ================================
+
+model Review {
+  id        String @id @default(cuid())
+  rating    Int // 1-5 stars
+  title     String?
+  comment   String?
+  
+  // Verification
+  isVerified Boolean @default(false) // Verified purchase
+  
+  userId    String
+  user      User @relation(fields: [userId], references: [id])
+  
+  productId String
+  product   Product @relation(fields: [productId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([userId, productId])
+  @@map("reviews")
+}
+
+// ================================
+// USER PROFILE MODELS
+// ================================
+
+model Address {
+  id          String @id @default(cuid())
+  type        AddressType @default(SHIPPING)
+  firstName   String
+  lastName    String
+  company     String?
+  address1    String
+  address2    String?
+  city        String
+  state       String
+  postalCode  String
+  country     String @default("US")
+  phone       String?
+  isDefault   Boolean @default(false)
+  
+  userId      String
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("addresses")
+}
+
+model SellerProfile {
+  id          String @id @default(cuid())
+  businessName String
+  description String?
+  website     String?
+  phone       String?
+  
+  // Business details
+  taxId       String?
+  businessType String?
+  
+  // Verification
+  isVerified  Boolean @default(false)
+  verifiedAt  DateTime?
+  
+  // Settings
+  isActive    Boolean @default(true)
+  
+  userId      String @unique
+  user        User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("seller_profiles")
+}
+
+// ================================
+// ENUMS
+// ================================
+
+enum UserRole {
+  CUSTOMER
+  SELLER
+  ADMIN
+  SUPER_ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  REFUNDED
+}
+
+enum PaymentStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  CANCELLED
+  REFUNDED
+}
+
+enum AddressType {
+  SHIPPING
+  BILLING
+  BOTH
+}
